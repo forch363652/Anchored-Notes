@@ -1,0 +1,27 @@
+Anchored Notes
+Copyright 2026 forch363652
+
+This product is a modified version of "Private Notes" by TheBlind
+(https://gitee.com/Lovxy/private-notes), licensed under the Apache License,
+Version 2.0. Original author attributions (@author theblind) in the source
+files are retained.
+
+Main changes compared with Private Notes 1.5:
+
+- Rewrote note line tracking: notes follow their code using line diffs while a
+  file is edited, and are relocated by line text and surrounding context after
+  revert/reset, branch switches and external changes
+  (src/com/theblind/privatenotes/core/util/LineTracker.java, new).
+- Notes on deleted lines are kept as pending ("orphans") and restored
+  automatically when their code reappears
+  (src/com/theblind/privatenotes/core/NoteFile.java).
+- Rewrote the note storage service: one live object per source file, migration
+  of notes between content versions, no stale cache after revert
+  (src/com/theblind/privatenotes/core/service/impl/NoteFileServiceImpl.java).
+- Updated the document, file and editor listeners accordingly
+  (src/com/theblind/privatenotes/core/listener/).
+- Added a tool window listing all notes with search, navigation and cleanup
+  (src/com/theblind/privatenotes/ui/NotesListPanel.java,
+   src/com/theblind/privatenotes/ui/NotesToolWindowFactory.java).
+- Renamed the plugin, updated plugin.xml, README and documentation, and added
+  tests and build scripts (test/).

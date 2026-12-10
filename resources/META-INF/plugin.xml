@@ -1,0 +1,190 @@
+<idea-plugin>
+    <!-- 插件 ID 发布后不能修改 -->
+    <id>io.github.forch363652.anchorednotes</id>
+    <name>Anchored Notes</name>
+    <version>1.0.0</version>
+    <vendor email="wenchuangan4@gmail.com" url="https://github.com/forch363652">forch363652</vendor>
+
+    <description><![CDATA[
+<p>Private, line-level notes for your code that <b>stay attached to the right line</b> &mdash;
+through edits, reverts, branch switches and changes made outside the IDE. Notes never touch your
+source files or your Git repository.</p>
+
+<h3>Features</h3>
+<ul>
+  <li>Add a note to any line, even in read-only or library sources. Notes are shown at the end of the line.</li>
+  <li>Notes follow their code: each note remembers its line's text and the surrounding lines,
+      so it is relocated correctly after revert/reset, branch switches or external edits.</li>
+  <li>When the code a note belongs to is deleted, the note is kept as <i>pending</i> instead of jumping
+      to another line, and it returns automatically when the code comes back (for example after a revert).</li>
+  <li>Tool window listing every note in the project, with keyword search, navigation and cleanup of pending notes.</li>
+  <li>Notes are stored as plain files in <code>~/.privateNotes</code>; put that folder under Git to sync between machines.</li>
+</ul>
+
+<h3>Usage</h3>
+<ul>
+  <li><b>Alt + Enter</b> on a line &rarr; add or edit a note</li>
+  <li><b>Alt + P</b> &rarr; add or edit the note on the current line</li>
+  <li><b>Alt + O</b> &rarr; more actions (delete, copy, move down, details)</li>
+  <li>Editor right-click menu &rarr; <i>私人注释</i></li>
+</ul>
+
+<p><b>Note:</b> do not install this plugin together with <i>Private Notes</i>; both use the same storage folder.</p>
+
+<hr/>
+<p>给代码任意一行添加只有自己可见的私人注释。注释不写入源码，也不进入 Git 仓库；
+修改、回滚、切换分支或在 IDE 之外改动代码后，注释仍然停留在它对应的那一行代码上。</p>
+<ul>
+  <li>任意一行都能加注释，包括只读文件和依赖库源码，注释显示在行尾</li>
+  <li>注释记录所在行的代码和上下文，回滚、切分支、IDE 外修改后自动找回正确位置</li>
+  <li>所在代码被删除时注释转为“待恢复”，不会跑到别的行上；代码恢复后自动归位</li>
+  <li>工具窗口列出项目中的全部注释，支持搜索、跳转、清理待恢复注释</li>
+  <li>数据保存在 <code>~/.privateNotes</code>，可以用 Git 在多台电脑间同步</li>
+</ul>
+<p>本插件基于 <a href="https://gitee.com/Lovxy/private-notes">Private Notes</a>（TheBlind，Apache-2.0）修改而来。
+请勿与 Private Notes 同时安装，两者使用同一个存储目录。</p>
+    ]]></description>
+
+    <change-notes><![CDATA[
+      <h3>1.0.0</h3>
+      <p>First release, based on Private Notes 1.5 by TheBlind.</p>
+      <ul>
+          <li>Notes now stay attached to their code after revert/reset, branch switches and external edits
+              (line diff + line text and context anchors), instead of shifting by line count.</li>
+          <li>Notes on deleted lines become <i>pending</i> and are restored automatically when the code returns.</li>
+          <li>Fixed notes overwriting each other or disappearing while lines shift.</li>
+          <li>Fixed notes reverting to stale positions after undo/revert (stale cache).</li>
+          <li>Fixed notes not being found after switching branches while a file was closed.</li>
+          <li>New tool window listing all notes with search, navigation and cleanup.</li>
+      </ul>
+      <ul>
+          <li>修复：回滚、切换分支、IDE 外修改后注释整体偏移、串行、丢失的问题</li>
+          <li>新增：注释记录所在代码和上下文，按代码内容而不是行号定位</li>
+          <li>新增：所在代码被删除的注释转为“待恢复”，代码恢复后自动归位</li>
+          <li>新增：注释列表工具窗口，支持搜索、跳转和清理</li>
+      </ul>
+    ]]>
+    </change-notes>
+
+    <!-- please see https://www.jetbrains.org/intellij/sdk/docs/basics/getting_started/build_number_ranges.html for description -->
+    <idea-version since-build="223"/>
+
+    <!-- please see https://www.jetbrains.org/intellij/sdk/docs/basics/getting_started/plugin_compatibility.html
+         on how to target different products -->
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+
+        <!--intentionAction 相关-->
+        <intentionAction order="first">
+            <className>com.theblind.privatenotes.action.intent.AddNoteIntentionAction</className>
+        </intentionAction>
+        <intentionAction order="first">
+            <className>com.theblind.privatenotes.action.intent.EditNoteIntentionAction</className>
+        </intentionAction>
+
+        <!--行尾拓展-->
+        <editor.linePainter implementation="com.theblind.privatenotes.core.listener.PrivateNotesEditorLinePainter"/>
+        <editorFactoryDocumentListener
+                implementation="com.theblind.privatenotes.core.listener.PrivateNotesDocumentListener"/>
+        <!--config-->
+        <applicationService
+                serviceImplementation="com.theblind.privatenotes.core.service.impl.ConfigServiceImpl$ConfigPersistenceThroughIdea"/>
+
+        <applicationConfigurable
+                instance="com.theblind.privatenotes.ui.GonfigForm"/>
+
+        <toolWindow id="Anchored Notes" anchor="bottom" icon="/icon/privateNotes.png"
+                    factoryClass="com.theblind.privatenotes.ui.NotesToolWindowFactory"/>
+
+        <psi.treeChangeListener
+                implementation="com.theblind.privatenotes.core.listener.PrivateNotesFileChangeListener"/>
+
+
+    </extensions>
+
+    <actions>
+        <group id="Private.Notes" text="私人注释" popup="true"
+               icon="/icon/privateNotes.png">
+            <!--      last  after   first before -->
+            <!--relative-to-action="ReplaceInPath"-->
+            <add-to-group group-id="EditorPopupMenu" anchor="first"/>
+        </group>
+
+
+
+
+        <action class="com.theblind.privatenotes.action.anaction.AddOrEditNoteAnAction"
+                id="Private.Notes.add" description="添加/编辑 私人注释"
+                text="[Note] 添加/编辑">
+            <add-to-group group-id="Private.Notes" anchor="first"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="alt p"/>
+        </action>
+
+        <action class="com.theblind.privatenotes.action.anaction.ShowAllNotesAnAction"
+                id="Private.Notes.ShowAll" description="查看当前项目的全部私人注释"
+                text="[Note] 全部注释">
+            <add-to-group group-id="Private.Notes" anchor="after" relative-to-action="Private.Notes.add"/>
+        </action>
+
+        <action class="com.theblind.privatenotes.action.menu.OtherOperateAnAction"
+                id="Private.Notes.Menu.OtherOperate">
+            <keyboard-shortcut keymap="$default" first-keystroke="alt o"/>
+        </action>
+
+
+        <!--                             Git                          -->
+        <group id="Private.Notes.Git" text="Git" popup="true">
+            <add-to-group group-id="Private.Notes" />
+        </group>
+        <action class="com.theblind.privatenotes.action.anaction.GitPullAnAction"
+                id="Private.Notes.Git.Pull" description="Pull"
+                text="[Note] Pull">
+            <add-to-group group-id="Private.Notes.Git"/>
+        </action>
+        <action class="com.theblind.privatenotes.action.anaction.GitPushAnAction"
+                id="Private.Notes.Git.CommitAndPush" description="CommitAndPush"
+                text="[Note] CommitAndPush">
+            <add-to-group group-id="Private.Notes.Git"/>
+        </action>
+
+
+        <!--                             其它操作                          -->
+        <group id="Private.Notes.OtherOperate" text="其它操作" popup="true">
+            <add-to-group group-id="Private.Notes" anchor="last"/>
+        </group>
+
+        <action class="com.theblind.privatenotes.action.anaction.DelNoteAnAction"
+                id="Private.Notes.Del" description="添加私人注释"
+                text="[Note] 删除">
+            <add-to-group group-id="Private.Notes.OtherOperate"/>
+        </action>
+        <action class="com.theblind.privatenotes.action.anaction.WrapNoteAnAction"
+                id="Private.Notes.Wrap" description="添加私人注释"
+                text="[Note] 换行">
+            <add-to-group group-id="Private.Notes.OtherOperate"/>
+        </action>
+        <action class="com.theblind.privatenotes.action.anaction.CopyNoteAnAction"
+                id="Private.Notes.Copy" description="添加私人注释"
+                text="[Note] 复制">
+            <add-to-group group-id="Private.Notes.OtherOperate"/>
+        </action>
+
+        <action class="com.theblind.privatenotes.action.anaction.DetailedNoteAnAction"
+                id="Private.Notes.Detailed" description="添加私人注释"
+                text="[Note] 详细">
+            <add-to-group group-id="Private.Notes.OtherOperate"/>
+        </action>
+
+
+    </actions>
+    <!--文件监听-->
+    <projectListeners>
+        <listener class="com.theblind.privatenotes.core.listener.PrivateNotesFileEditorManagerListener"
+                  topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+
+        <listener class="com.theblind.privatenotes.core.listener.PrivateNotesBulkFileListener"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    </projectListeners>
+
+</idea-plugin>
